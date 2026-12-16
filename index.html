@@ -41,7 +41,15 @@
     font-weight:400;margin-top:2px;font-style:italic}
   /* joystick */
   #joy{position:absolute;width:104px;height:104px;border-radius:50%;border:1.5px solid rgba(58,44,28,.5);
-    background:rgba(244,236,221,.25);display:none;pointer-events:none}
+    background:rgba(244,236,221,.25);display:none;pointer-events:none;transition:opacity .45s ease}
+  /* at rest the ring sits where a left thumb expects it, so the walk zone is visible
+     before anything is touched; the first joystick touch moves it to the thumb */
+  #joy.rest{display:block;left:18px;top:auto;bottom:calc(96px + env(safe-area-inset-bottom));opacity:.46}
+  #joy.rest #joyKnob{opacity:.6}
+  #joyHint{position:absolute;left:18px;width:104px;text-align:center;bottom:calc(70px + env(safe-area-inset-bottom));
+    font:10px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.2em;color:#2a1d12;opacity:0;
+    text-shadow:0 1px 2px rgba(244,236,221,.85);pointer-events:none;transition:opacity .45s ease}
+  #joyHint.show{opacity:.82}
   #joyKnob{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--bone);
     border:1.5px solid var(--ink);left:30px;top:30px;box-shadow:2px 2px 0 rgba(58,44,28,.3)}
   /* overlays */
@@ -99,6 +107,7 @@
   <div id="fpsChip" class="chip"></div>
   <div id="finder" class="chip"><span id="finderArrow">&#10148;</span> <span id="finderText"></span></div>
   <div id="joy"><div id="joyKnob"></div></div>
+  <div id="joyHint">WALK</div>
 </div>
 
 <div id="toast" class="chip"></div>
@@ -782,11 +791,12 @@ addEventListener('keydown',e=>{keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 let lookId=-1, joyId=-1, lastLX=0, lastLY=0, joyOX=0, joyOY=0, joyDX=0, joyDY=0;
 const joyEl=document.getElementById('joy'), knob=document.getElementById('joyKnob');
+joyEl.classList.add('rest');document.getElementById('joyHint').classList.add('show');
 canvas.addEventListener('touchstart',e=>{
   for(const t of e.changedTouches){
     if(t.clientX < innerWidth*0.45 && joyId<0){
       joyId=t.identifier; joyOX=t.clientX; joyOY=t.clientY; joyDX=joyDY=0;
-      joyEl.style.display='block'; joyEl.style.left=(joyOX-52)+'px'; joyEl.style.top=(joyOY-52)+'px';
+      joyEl.classList.remove('rest');document.getElementById('joyHint').classList.remove('show');joyEl.style.display='block'; joyEl.style.left=(joyOX-52)+'px'; joyEl.style.top=(joyOY-52)+'px';
     } else if(lookId<0){ lookId=t.identifier; lastLX=t.clientX; lastLY=t.clientY; }
   }
   e.preventDefault();
@@ -1169,7 +1179,7 @@ if(DEBUG) window.__talus={
     save(); updateCount(); return c;
   },
   openSatchel(){ document.getElementById('satchelChip').click(); },
-  state(){ return {found:state.found.length, items:items.length, vis:items.filter(i=>!i.taken&&i.mesh.visible).length, seed, valley:valleyName, nearest: nearestItem?nearestItem.name:null}; }
+  state(){ return {found:state.found.length, items:items.length, vis:items.filter(i=>!i.taken&&i.mesh.visible).length, seed, valley:valleyName, nearest: nearestItem?nearestItem.name:null, x:player.x, z:player.z, yaw:player.yaw, nearestItemId: (()=>{let b=null,bd=null;for(const it of items){if(it.taken)continue;const d=Math.hypot(it.pos.x-player.x,it.pos.z-player.z);if(bd===null||d<bd){bd=d;b=it;}}return b?b.name:null;})(), nearestItemBd: (()=>{let bd=null;for(const it of items){if(it.taken)continue;const d=Math.hypot(it.pos.x-player.x,it.pos.z-player.z);if(bd===null||d<bd)bd=d;}return bd;})()}; }
 };
 </script>
 </body>
