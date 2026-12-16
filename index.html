@@ -1140,7 +1140,8 @@ requestAnimationFrame(tickLoop);
 
 /* ============ debug hooks ============ */
 window.__ready=true;
-window.__talus={
+/* debug surface: only with ?debug, so a shipped page does not expose teleportNearest or completeAllBut */
+if(DEBUG) window.__talus={
   teleportNearest(){
     let best=null,bd=1e9;
     for(const it of items){ if(it.taken)continue;
