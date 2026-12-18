@@ -901,14 +901,21 @@ function showToast(msg){
 
 /* inspect renderer (photoreal close-up) */
 const inspectCanvas=document.getElementById('inspectCanvas');
-const inspectR = new THREE.WebGLRenderer({canvas:inspectCanvas, antialias:true, alpha:true});
-inspectR.setPixelRatio(Math.min(devicePixelRatio,2));
-const inspectScene=new THREE.Scene();
-inspectScene.environment = makeEnv(inspectR);
-const inspectCam=new THREE.PerspectiveCamera(38,1,0.1,50);
-inspectCam.position.set(0,0.32,2.66); inspectCam.lookAt(0,0,0);
+/* the inspect view is only needed once a specimen is opened: its own WebGL context is
+   the single most expensive thing in startup, so it is built on first use */
+let inspectR=null, inspectScene=null, inspectCam=null;
+function ensureInspect(){
+  if(inspectR) return;
+  inspectR = new THREE.WebGLRenderer({canvas:inspectCanvas, antialias:true, alpha:true});
+  inspectR.setPixelRatio(Math.min(devicePixelRatio,2));
+  inspectScene=new THREE.Scene();
+  inspectScene.environment = makeEnv(inspectR);
+  inspectCam=new THREE.PerspectiveCamera(38,1,0.1,50);
+  inspectCam.position.set(0,0.32,2.66); inspectCam.lookAt(0,0,0);
+}
 let inspectItem=null, inspectSpin=0, inspecting=false;
 function openInspect(item, already){
+  ensureInspect();
   inspectItem=item; inspecting=true;
   // clear old specimen meshes
   [...inspectScene.children].forEach(ch=>{ if(ch.userData.spec) inspectScene.remove(ch); });
@@ -949,13 +956,20 @@ document.getElementById('keepBtn').addEventListener('click',()=>{
 });
 
 /* satchel grid + thumbnails */
-const thumbR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
-thumbR.setSize(150,150); thumbR.setPixelRatio(1);
-const thumbScene=new THREE.Scene(); thumbScene.environment = makeEnv(thumbR);
-const thumbCam=new THREE.PerspectiveCamera(38,1,0.1,50);
-thumbCam.position.set(0,0.3,4.1); thumbCam.lookAt(0,0,0);
+/* satchel thumbnails have their own context too, and it is only needed when the
+   satchel is first opened */
+let thumbR=null, thumbScene=null, thumbCam=null;
+function ensureThumb(){
+  if(thumbR) return;
+  thumbR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  thumbR.setSize(150,150); thumbR.setPixelRatio(1);
+  thumbScene=new THREE.Scene(); thumbScene.environment = makeEnv(thumbR);
+  thumbCam=new THREE.PerspectiveCamera(38,1,0.1,50);
+  thumbCam.position.set(0,0.3,4.1); thumbCam.lookAt(0,0,0);
+}
 document.getElementById('satchelChip').addEventListener('click',()=>{
   initAudio(); tick();
+  ensureThumb();
   const grid=document.getElementById('grid'); grid.innerHTML='';
   const foundSet=new Set(state.found.map(Number));
   items.forEach((it,idx)=>{
@@ -1026,6 +1040,7 @@ function resize(){
   postMat.uniforms.res.value.set(rtW,rtH);
 }
 function resizeInspect(){
+  if(!inspectR) return;
   const s=Math.min(innerWidth*0.92,430);
   inspectR.setSize(s,s);
   inspectCam.aspect=1; inspectCam.updateProjectionMatrix();
@@ -1139,7 +1154,7 @@ function tickLoop(now){
     inspectSpin += (ispDown?0:0.004) ;
     const m=inspectScene.userData.m;
     if(m){ m.rotation.y=inspectSpin; m.rotation.x=0.18+Math.sin(t*0.7)*0.05; }
-    inspectR.render(inspectScene,inspectCam);
+    if(inspectR) inspectR.render(inspectScene,inspectCam);
   }
 
   frames++; fpsT+=dt;
