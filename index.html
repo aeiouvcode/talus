@@ -1040,7 +1040,7 @@ if(DEBUG) fpsChip.style.display='block';
 
 function tickLoop(now){
   requestAnimationFrame(tickLoop);
-  const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
+  const dt=Math.max(0,Math.min(0.05,(now-lastT)/1000)); lastT=now;
   const t=now/1000;
 
   if(!inspecting){
