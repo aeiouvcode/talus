@@ -95,6 +95,18 @@
   #toast{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom));top:auto;left:50%;transform:translateX(-50%);
     padding:9px 18px;font-size:13px;letter-spacing:.1em;font-style:italic;opacity:0;transition:opacity .4s;
     z-index:20;pointer-events:none}
+
+/* Two things, both additive. First, COLLECT is hidden by opacity alone, so it stayed in the tab
+   order while invisible - a keyboard user could land on a control that is not on screen. visibility
+   hidden takes it out of the tab order and changes nothing a sighted user sees, because it was
+   already at opacity 0. Second, neither button had a ring the page chose: both fell back to the
+   browser default. A two-tone inset ring holds on any ground and cannot be clipped. */
+#collectBtn:not(.show){visibility:hidden}
+button:focus-visible{
+	outline:2px solid #ffffff;
+	outline-offset:-4px;
+	box-shadow:0 0 0 2px #000000;
+}
 </style>
 </head>
 <body>
